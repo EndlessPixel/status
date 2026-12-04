@@ -27,7 +27,7 @@
 
 `r` 里每个服务是 `[是否成功(0/1), 耗时毫秒]`。某个服务没有出现，表示当次未配置地址、被跳过（不记为故障）。
 
-服务键：`web`（网站）、`mc`（Minecraft 服务器）、`ai`（AI 对话服务）、`rankings`（模型排行数据源）、`monitor`（服务器性能监控）。
+服务键：`web`（网站）、`mc`（Minecraft 服务器）、`ai`（AI 对话服务）、`ai-paid`（第二 AI 付费平台）、`monitor`（服务器性能监控）。
 
 ## 探测方式
 
@@ -38,7 +38,7 @@
 | `web` | 站点首页 | HTTP 2xx |
 | `mc` | mcsrvstat 接口 | 响应体里 `online === true` |
 | `ai` | `${STATUS_API_BASE_URL}/ping` | HTTP 2xx |
-| `rankings` | `${STATUS_API_BASE_URL}/api/rankings?period=today` | HTTP 2xx |
+| `ai-paid` | `${PAID_API_BASE_URL}/v1/models`（带 Bearer key） | HTTP 2xx |
 | `monitor` | `${STATUS_TARGET_API_URL}/api/data` | HTTP 2xx |
 
 单个请求 15 秒超时，任一失败不影响其它服务。
@@ -47,7 +47,9 @@
 
 | Secret | 用途 |
 |---|---|
-| `STATUS_API_BASE_URL` | 上游代理出口（AI 对话与模型排行共用） |
+| `STATUS_API_BASE_URL` | 主代理出口（AI 对话 /ping） |
 | `STATUS_TARGET_API_URL` | 宿主机性能监控上游 |
+| `PAID_API_BASE_URL` | 付费平台地址（第二 AI） |
+| `PAID_API_KEY` | 付费平台 API key（仅用于 Bearer 鉴权探测） |
 
 不配置也不会报错，只是对应服务不参与探测。想改探测目标，编辑 `scripts/check.mjs` 里的 `SERVICES`。
