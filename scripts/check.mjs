@@ -18,6 +18,9 @@ import path from "node:path";
 const API_BASE_URL = (process.env.STATUS_API_BASE_URL || "").replace(/\/+$/, "");
 const TARGET_API_URL = (process.env.STATUS_TARGET_API_URL || "").replace(/\/+$/, "");
 const SITE_URL = (process.env.STATUS_SITE_URL || "https://www.endlesspixel.cn").replace(/\/+$/, "");
+/** 付费平台第二 AI 上游：只读探测 /v1/models，不消耗模型配额 */
+const PAID_API_BASE_URL = (process.env.PAID_API_BASE_URL || "").replace(/\/+$/, "");
+const PAID_API_KEY = (process.env.PAID_API_KEY || "").trim();
 
 const OUT_DIR = path.join(process.cwd(), "data");
 /** 只保留最近 N 个月，避免仓库无限膨胀 */
@@ -48,9 +51,11 @@ const SERVICES = [
     url: () => (API_BASE_URL ? `${API_BASE_URL}/ping` : ""),
   },
   {
-    key: "rankings",
-    name: "模型排行数据源",
-    url: () => (API_BASE_URL ? `${API_BASE_URL}/api/rankings?period=today` : ""),
+    key: "ai-paid",
+    name: "AI 对话服务（付费）",
+    // 地址和 key 缺一不可：都没配就跳过，不要记成故障
+    url: () => (PAID_API_BASE_URL && PAID_API_KEY ? `${PAID_API_BASE_URL}/v1/models` : ""),
+    headers: () => ({ Authorization: `Bearer ${PAID_API_KEY}` }),
   },
   {
     key: "monitor",
@@ -72,6 +77,7 @@ async function probe(service) {
       headers: {
         "User-Agent": "EndlessPixel-StatusBot/1.0 (+https://www.endlesspixel.cn/status)",
         Accept: "application/json, text/html;q=0.9, */*;q=0.8",
+        ...(service.headers?.() ?? {}),
       },
     });
     const latency = Date.now() - startedAt;
@@ -86,7 +92,7 @@ async function probe(service) {
       return [service.judge(json) ? 1 : 0, latency];
     }
 
-    // 正文用不上（排行榜一次几十 KB），拿到状态码就够了
+    // 正文用不上，拿到状态码就够了
     await res.body?.cancel();
     return [1, latency];
   } catch {
