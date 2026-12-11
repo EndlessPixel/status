@@ -1,6 +1,8 @@
 name: 服务状态探测
 
 on:
+  schedule:
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,8 +27,9 @@ jobs:
 
       - name: 探测各服务
         env:
-          STATUS_API_BASE_URL: ${{ secrets.STATUS_API_BASE_URL }}
           STATUS_TARGET_API_URL: ${{ secrets.STATUS_TARGET_API_URL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_API_BASE_URL: ${{ vars.OPENROUTER_API_BASE_URL }}
           PAID_API_BASE_URL: ${{ secrets.PAID_API_BASE_URL }}
           PAID_API_KEY: ${{ secrets.PAID_API_KEY }}
         run: node scripts/check.mjs
@@ -40,5 +43,5 @@ jobs:
             echo "无变化，跳过提交"
             exit 0
           fi
-          git commit -m "chore(data): $(date -u +%Y-%m-%dT%H:%MZ)"
+          git commit -m "chore(data): $(date -u +%Y-%m-%d)"
           git push

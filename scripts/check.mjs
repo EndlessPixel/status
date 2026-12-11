@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 服务可用性探测 —— 由 GitHub Actions 每小时运行一次。
+ * 服务可用性探测 —— GitHub Actions 每小时第 7 分钟运行一次，也支持手动补跑。
  *
- * 结果按小时追加到 data/YYYY-MM.json，网站读取这些文件算出可用率与历史时间线。
+ * 结果按 UTC 小时追加到 data/YYYY-MM.json，网站读取这些文件算出可用率与历史时间线。
  * 之所以不建数据库：一小时一条、一年不到九千条，JSON 足够，
  * 而且放公开仓库意味着数据本身也是可审计的。
  *
  * 数据格式（刻意做紧凑，月度文件里会有 700+ 条）：
- *   { "version": 1, "month": "2026-11", "checks": [ { "t": ISO时间, "r": { "web": [1, 230] } } ] }
+ *   { "version": 1, "month": "2026-12", "checks": [ { "t": ISO时间, "r": { "web": [1, 230] } } ] }
  *   r 里每个服务是 [是否成功(0/1), 耗时毫秒]
  */
 
@@ -15,18 +15,30 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 /** 需要凭据的地址由 Actions secrets 注入；未配置的服务会被跳过，不记为故障 */
-const API_BASE_URL = (process.env.STATUS_API_BASE_URL || "").replace(/\/+$/, "");
-const TARGET_API_URL = (process.env.STATUS_TARGET_API_URL || "").replace(/\/+$/, "");
 const SITE_URL = (process.env.STATUS_SITE_URL || "https://www.endlesspixel.cn").replace(/\/+$/, "");
-/** 付费平台第二 AI 上游：只读探测 /v1/models，不消耗模型配额 */
+const TARGET_API_URL = (process.env.STATUS_TARGET_API_URL || "").replace(/\/+$/, "");
+const OPENROUTER_API_KEY = (process.env.OPENROUTER_API_KEY || "").trim();
+const OPENROUTER_API_BASE_URL = (
+  process.env.OPENROUTER_API_BASE_URL || "https://openrouter.ai/api/v1"
+).replace(/\/+$/, "");
 const PAID_API_BASE_URL = (process.env.PAID_API_BASE_URL || "").replace(/\/+$/, "");
 const PAID_API_KEY = (process.env.PAID_API_KEY || "").trim();
 
 const OUT_DIR = path.join(process.cwd(), "data");
 /** 只保留最近 N 个月，避免仓库无限膨胀 */
 const KEEP_MONTHS = 3;
-/** 单个请求超时：整轮探测要在 Actions 的几分钟预算内跑完 */
+/** 单次请求超时：整轮探测要在 Actions 的几分钟预算内跑完 */
 const TIMEOUT_MS = 15000;
+/** 手动补跑与定时任务可能挨得很近；50 分钟内不重复采样，避免统计窗口被同一小时刷屏 */
+const MIN_INTERVAL_MS = 50 * 60 * 1000;
+
+function modelsUrl(baseUrl) {
+  return baseUrl.endsWith("/v1") ? `${baseUrl}/models` : `${baseUrl}/v1/models`;
+}
+
+function huanchengBaseUrl() {
+  return PAID_API_BASE_URL.endsWith("/v1") ? PAID_API_BASE_URL.slice(0, -3) : PAID_API_BASE_URL;
+}
 
 /**
  * 探测目标。key 必须与网站侧 `lib/status-history.ts` 的映射一致。
@@ -47,14 +59,15 @@ const SERVICES = [
   },
   {
     key: "ai",
-    name: "AI 对话服务",
-    url: () => (API_BASE_URL ? `${API_BASE_URL}/ping` : ""),
+    name: "AI 对话服务（OpenRouter）",
+    url: () => (OPENROUTER_API_KEY ? modelsUrl(OPENROUTER_API_BASE_URL) : ""),
+    headers: () => ({ Authorization: `Bearer ${OPENROUTER_API_KEY}` }),
   },
   {
     key: "ai-paid",
-    name: "AI 对话服务（付费）",
+    name: "AI 对话服务（新疆幻城）",
     // 地址和 key 缺一不可：都没配就跳过，不要记成故障
-    url: () => (PAID_API_BASE_URL && PAID_API_KEY ? `${PAID_API_BASE_URL}/v1/models` : ""),
+    url: () => (huanchengBaseUrl() && PAID_API_KEY ? `${huanchengBaseUrl()}/v1/models` : ""),
     headers: () => ({ Authorization: `Bearer ${PAID_API_KEY}` }),
   },
   {
@@ -110,6 +123,21 @@ async function main() {
   const month = monthKey(now);
   await fs.mkdir(OUT_DIR, { recursive: true });
 
+  const file = path.join(OUT_DIR, `${month}.json`);
+  let data = { version: 1, month, checks: [] };
+  try {
+    data = JSON.parse(await fs.readFile(file, "utf8"));
+    if (!Array.isArray(data.checks)) data.checks = [];
+  } catch {
+    // 文件不存在 = 本月第一条，用上面的空结构
+  }
+
+  const last = data.checks.at(-1);
+  if (last && now.getTime() - Date.parse(last.t) < MIN_INTERVAL_MS) {
+    console.log(`${now.toISOString()} 距离上次采样不足 50 分钟，跳过`);
+    return;
+  }
+
   const entries = await Promise.all(
     SERVICES.map(async (service) => {
       const result = await probe(service);
@@ -126,15 +154,6 @@ async function main() {
   if (Object.keys(results).length === 0) {
     console.error("所有服务都没有可探测的地址，请检查 secrets 配置");
     process.exit(1);
-  }
-
-  const file = path.join(OUT_DIR, `${month}.json`);
-  let data = { version: 1, month, checks: [] };
-  try {
-    data = JSON.parse(await fs.readFile(file, "utf8"));
-    if (!Array.isArray(data.checks)) data.checks = [];
-  } catch {
-    // 文件不存在 = 本月第一条，用上面的空结构
   }
 
   data.checks.push({ t: now.toISOString(), r: results });
