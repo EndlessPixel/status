@@ -41,7 +41,7 @@
 | `ai-paid` | `${PAID_API_BASE_URL}/v1/models`（带 Bearer key） | HTTP 2xx |
 | `monitor` | `${STATUS_TARGET_API_URL}/api/data` | HTTP 2xx |
 
-单个请求 15 秒超时，任一失败不影响其它服务。
+单个请求 30 秒超时，任一失败不影响其它服务。
 
 ## 需要配置的 Secrets
 

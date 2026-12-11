@@ -28,7 +28,7 @@ const OUT_DIR = path.join(process.cwd(), "data");
 /** 只保留最近 N 个月，避免仓库无限膨胀 */
 const KEEP_MONTHS = 3;
 /** 单次请求超时：整轮探测要在 Actions 的几分钟预算内跑完 */
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 30000;
 /** 手动补跑与定时任务可能挨得很近；50 分钟内不重复采样，避免统计窗口被同一小时刷屏 */
 const MIN_INTERVAL_MS = 50 * 60 * 1000;
 /** 手动排查时可设 FORCE_STATUS_CHECK=1 跳过去重 */
