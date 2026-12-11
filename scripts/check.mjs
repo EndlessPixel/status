@@ -60,13 +60,13 @@ const SERVICES = [
     judge: (json) => json?.online === true,
   },
   {
-    key: "ai",
+    key: "openrouter",
     name: "AI 对话服务（OpenRouter）",
     url: () => (OPENROUTER_API_KEY ? modelsUrl(OPENROUTER_API_BASE_URL) : ""),
     headers: () => ({ Authorization: `Bearer ${OPENROUTER_API_KEY}` }),
   },
   {
-    key: "ai-paid",
+    key: "huancheng",
     name: "AI 对话服务（新疆幻城）",
     // 地址和 key 缺一不可：都没配就跳过，不要记成故障
     url: () => (huanchengBaseUrl() && PAID_API_KEY ? `${huanchengBaseUrl()}/v1/models` : ""),

@@ -27,7 +27,7 @@
 
 `r` 里每个服务是 `[是否成功(0/1), 耗时毫秒]`。某个服务没有出现，表示当次未配置地址、被跳过（不记为故障）。
 
-服务键：`web`（网站）、`mc`（Minecraft 服务器）、`ai`（OpenRouter 链路）、`ai-paid`（新疆幻城链路）、`monitor`（服务器性能监控）。
+服务键：`web`（网站）、`mc`（Minecraft 服务器）、`openrouter`（OpenRouter 链路）、`huancheng`（新疆幻城链路）、`monitor`（服务器性能监控）。
 
 ## 探测方式
 
@@ -37,8 +37,8 @@
 |---|---|---|
 | `web` | 站点首页 | HTTP 2xx |
 | `mc` | mcsrvstat 接口 | 响应体里 `online === true` |
-| `ai` | `${OPENROUTER_API_BASE_URL}/models`，默认 `https://openrouter.ai/api/v1/models`（带 Bearer key） | HTTP 2xx |
-| `ai-paid` | `${PAID_API_BASE_URL}/v1/models`（带 Bearer key） | HTTP 2xx |
+| `openrouter` | `${OPENROUTER_API_BASE_URL}/models`，默认 `https://openrouter.ai/api/v1/models`（带 Bearer key） | HTTP 2xx |
+| `huancheng` | `${PAID_API_BASE_URL}/v1/models`（带 Bearer key） | HTTP 2xx |
 | `monitor` | `${STATUS_TARGET_API_URL}/api/data` | HTTP 2xx |
 
 单个请求 30 秒超时，任一失败不影响其它服务。
