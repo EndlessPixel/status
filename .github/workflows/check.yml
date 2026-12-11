@@ -49,5 +49,12 @@ jobs:
             echo "无变化，跳过提交"
             exit 0
           fi
-          git commit -m "chore(data): $(date -u +%Y-%m-%d)"
-          git push
+          DAY=$(date -u +%Y-%m-%d)
+          LAST_MSG=$(git log -1 --format=%s)
+          if [[ "$LAST_MSG" == "chore(data): $DAY"* ]]; then
+            git commit --amend --no-edit
+            git push --force-with-lease
+          else
+            git commit -m "chore(data): $DAY"
+            git push
+          fi
