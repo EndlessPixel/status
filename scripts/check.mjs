@@ -31,6 +31,8 @@ const KEEP_MONTHS = 3;
 const TIMEOUT_MS = 15000;
 /** 手动补跑与定时任务可能挨得很近；50 分钟内不重复采样，避免统计窗口被同一小时刷屏 */
 const MIN_INTERVAL_MS = 50 * 60 * 1000;
+/** 手动排查时可设 FORCE_STATUS_CHECK=1 跳过去重 */
+const FORCE = process.env.FORCE_STATUS_CHECK === "1";
 
 function modelsUrl(baseUrl) {
   return baseUrl.endsWith("/v1") ? `${baseUrl}/models` : `${baseUrl}/v1/models`;
@@ -133,7 +135,7 @@ async function main() {
   }
 
   const last = data.checks.at(-1);
-  if (last && now.getTime() - Date.parse(last.t) < MIN_INTERVAL_MS) {
+  if (!FORCE && last && now.getTime() - Date.parse(last.t) < MIN_INTERVAL_MS) {
     console.log(`${now.toISOString()} 距离上次采样不足 50 分钟，跳过`);
     return;
   }

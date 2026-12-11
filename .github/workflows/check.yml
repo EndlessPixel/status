@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "忽略 50 分钟去重，强制采样一次"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,6 +33,7 @@ jobs:
       - name: 探测各服务
         env:
           STATUS_TARGET_API_URL: ${{ secrets.STATUS_TARGET_API_URL }}
+          FORCE_STATUS_CHECK: ${{ inputs.force && '1' || '' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_API_BASE_URL: ${{ vars.OPENROUTER_API_BASE_URL }}
           PAID_API_BASE_URL: ${{ secrets.PAID_API_BASE_URL }}
