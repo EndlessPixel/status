@@ -42,6 +42,24 @@ jobs:
 
       - name: 提交数据
         run: |
+          push_with_retry() {
+            local output
+            local attempt
+            for attempt in 1 2 3; do
+              if output=$(git "$@" 2>&1); then
+                printf '%s\n' "$output"
+                return 0
+              fi
+              printf '%s\n' "$output"
+              if printf '%s' "$output" | grep -qF 'fatal error in commit_refs_rules' && [ "$attempt" -lt 3 ]; then
+                echo "GitHub 推送出现瞬时错误，10 秒后重试（$attempt/3）"
+                sleep 10
+                continue
+              fi
+              return 1
+            done
+          }
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
@@ -53,8 +71,8 @@ jobs:
           LAST_MSG=$(git log -1 --format=%s)
           if [[ "$LAST_MSG" == "chore(data): $DAY"* ]]; then
             git commit --amend --no-edit
-            git push --force-with-lease
+            push_with_retry push --force-with-lease
           else
             git commit -m "chore(data): $DAY"
-            git push
+            push_with_retry push
           fi
