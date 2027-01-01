@@ -34,10 +34,6 @@ jobs:
         env:
           STATUS_TARGET_API_URL: ${{ secrets.STATUS_TARGET_API_URL }}
           FORCE_STATUS_CHECK: ${{ inputs.force && '1' || '' }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_API_BASE_URL: ${{ vars.OPENROUTER_API_BASE_URL }}
-          PAID_API_BASE_URL: ${{ secrets.PAID_API_BASE_URL }}
-          PAID_API_KEY: ${{ secrets.PAID_API_KEY }}
         run: node scripts/check.mjs
 
       - name: 提交数据

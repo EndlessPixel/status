@@ -17,12 +17,6 @@ import path from "node:path";
 /** 需要凭据的地址由 Actions secrets 注入；未配置的服务会被跳过，不记为故障 */
 const SITE_URL = (process.env.STATUS_SITE_URL || "https://www.endlesspixel.cn").replace(/\/+$/, "");
 const TARGET_API_URL = (process.env.STATUS_TARGET_API_URL || "").replace(/\/+$/, "");
-const OPENROUTER_API_KEY = (process.env.OPENROUTER_API_KEY || "").trim();
-const OPENROUTER_API_BASE_URL = (
-  process.env.OPENROUTER_API_BASE_URL || "https://openrouter.ai/api/v1"
-).replace(/\/+$/, "");
-const PAID_API_BASE_URL = (process.env.PAID_API_BASE_URL || "").replace(/\/+$/, "");
-const PAID_API_KEY = (process.env.PAID_API_KEY || "").trim();
 
 const OUT_DIR = path.join(process.cwd(), "data");
 /** 只保留最近 N 个月，避免仓库无限膨胀 */
@@ -33,14 +27,6 @@ const TIMEOUT_MS = 30000;
 const MIN_INTERVAL_MS = 50 * 60 * 1000;
 /** 手动排查时可设 FORCE_STATUS_CHECK=1 跳过去重 */
 const FORCE = process.env.FORCE_STATUS_CHECK === "1";
-
-function modelsUrl(baseUrl) {
-  return baseUrl.endsWith("/v1") ? `${baseUrl}/models` : `${baseUrl}/v1/models`;
-}
-
-function huanchengBaseUrl() {
-  return PAID_API_BASE_URL.endsWith("/v1") ? PAID_API_BASE_URL.slice(0, -3) : PAID_API_BASE_URL;
-}
 
 /**
  * 探测目标。key 必须与网站侧 `lib/status-history.ts` 的映射一致。
@@ -58,19 +44,6 @@ const SERVICES = [
     url: () => "https://api.mcsrvstat.us/3/epmc.qzz.io",
     // 接口本身 200 不代表服务器在线，要看 online 字段
     judge: (json) => json?.online === true,
-  },
-  {
-    key: "openrouter",
-    name: "AI 对话服务（OpenRouter）",
-    url: () => (OPENROUTER_API_KEY ? modelsUrl(OPENROUTER_API_BASE_URL) : ""),
-    headers: () => ({ Authorization: `Bearer ${OPENROUTER_API_KEY}` }),
-  },
-  {
-    key: "huancheng",
-    name: "AI 对话服务（新疆幻城）",
-    // 地址和 key 缺一不可：都没配就跳过，不要记成故障
-    url: () => (huanchengBaseUrl() && PAID_API_KEY ? `${huanchengBaseUrl()}/v1/models` : ""),
-    headers: () => ({ Authorization: `Bearer ${PAID_API_KEY}` }),
   },
   {
     key: "monitor",
